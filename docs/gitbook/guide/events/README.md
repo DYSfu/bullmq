@@ -32,7 +32,17 @@ myWorker.on('failed', (job: Job) => {
 });
 ```
 
-The events above are local for the workers that actually completed the jobs. However, in many situations you want to listen to all the events emitted by all the workers in one single place. For this you can use the [`QueueEvents`](https://api.docs.bullmq.io/classes/v5.QueueEvents.html) class:
+## Real-time updates
+
+The events above are local for the workers that actually completed the jobs.
+However, in many situations you want to listen to all the events emitted by all
+the workers in one single place. For this you can use the
+[`QueueEvents`](https://api.docs.bullmq.io/classes/v5.QueueEvents.html) class.
+
+`QueueEvents` is the recommended primitive for real-time updates when the
+listener is not the worker that processed the job. This is common for dashboards,
+progress bars, API processes that forward updates over WebSockets or SSE, and
+services that need to react to jobs processed by several workers.
 
 ```typescript
 import { QueueEvents } from 'bullmq';
@@ -50,6 +60,10 @@ queueEvents.on(
   },
 );
 ```
+
+`QueueEvents` receives lightweight event payloads. For example, a `completed`
+event includes the `jobId`, but not the full `Job` instance. If the listener
+needs the job data or return value, fetch the job by id from the queue.
 
 The `QueueEvents` class is implemented using [Redis streams](https://redis.io/topics/streams-intro). This has some nice properties, for example, it provides guarantees that the events are delivered and not lost during disconnections such as it would be the case with standard pub-sub.
 
